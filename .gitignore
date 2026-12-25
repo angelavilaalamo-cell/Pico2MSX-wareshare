@@ -8,3 +8,5 @@ waveshare_ref/
 *.bak2
 cmake_log.txt
 ninja_log.txt
+
+build_*/
