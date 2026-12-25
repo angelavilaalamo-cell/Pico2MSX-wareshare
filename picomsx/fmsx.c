@@ -126,7 +126,7 @@ byte JoyTypeA    = 1;              /* 0=None,1=Joystick,     */
 byte JoyTypeB    = 0;              /* 2=MouseAsJstk,3=Mouse  */
 byte ROMTypeA    = MAXMAPPERS;     /* MegaROM types          */
 byte ROMTypeB    = MAXMAPPERS;
-int  RAMPages    = 4;              /* Number of RAM pages    */
+int  RAMPages    = 8;              /* 128KB RAM + Memory Mapper */
 int  VRAMPages   = 2;              /* Number of VRAM pages   */
 byte AutoFire    = 0;              /* Autofire on [SPACE]    */
 byte UseDrums    = 0;              /* Use drms for PSG noise */
@@ -446,8 +446,7 @@ void msx_Start(char * Cartridge)
 
   /* Check parameters for validity */
   if(MSXVersion>2) MSXVersion=2;
-  if((RAMPages<(MSXVersion? 8:4))||(RAMPages>256))
-    RAMPages=MSXVersion? 8:4;
+  if(MSXVersion>0 && RAMPages>4) RAMPages=4;
     //RAMPages=MSXVersion? 4:4; // PATCH PICO
   if((VRAMPages<(MSXVersion? 8:2))||(VRAMPages>8))
     VRAMPages=MSXVersion? 8:2;
@@ -724,7 +723,7 @@ void msx_Start(char * Cartridge)
     if(J&&(MemMap[3][1][2]!=EmptyRAM))
     {
       if(J==2) ROMTypeB=1; else ROMTypeA=1;
-      if(LoadCart("MSXDOS2.ROM",J-1))
+      if(emu_FileSize("MSXDOS2.ROM")>0 && LoadCart("MSXDOS2.ROM",J-1))
         SetMegaROM(J-1,0,1,ROMMask[J-1]-1,ROMMask[J-1]);
     }
 
@@ -734,7 +733,7 @@ void msx_Start(char * Cartridge)
          else J=0;
 
     /* Try loading PAINTER ROM if slot found */
-    if(J) LoadCart("PAINTER.ROM",J-1);
+    if(J && emu_FileSize("PAINTER.ROM")>0) LoadCart("PAINTER.ROM",J-1);
   }
 
   /* Try loading font */
@@ -3292,3 +3291,8 @@ int GuessROM(const byte *Buf,int Size)
   /* Return the most likely mapper type */
   return(I);
 }
+
+
+
+
+

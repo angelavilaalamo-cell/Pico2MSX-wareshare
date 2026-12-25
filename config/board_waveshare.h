@@ -34,10 +34,10 @@
 #define DVI_CEC             46
 
 // USB Host (PIO-USB)
-#define PIN_USB_HOST_DP     28
-#define PIN_USB_HOST_DM     29  // USB D- adjacent to D+
+#define PIN_USB_HOST_DP     2
+#define PIN_USB_HOST_DM     3  // USB D- adjacent to D+
 #define HAS_USBPIO          1
-#define PIO_USB_DP_PIN_DEFAULT  28
+#define PIO_USB_DP_PIN_DEFAULT  2
 
 // SD Card (SPI1 on SDIO pins - Waveshare routing)
 #define SD_SPIREG           spi1
@@ -48,7 +48,7 @@
 #define SD_DETECT           255  // No card detect
 
 // PSRAM (16MB on GPIO47)
-#define HAS_PSRAM           1
+#define HAS_PSRAM           0
 #define PSRAM_CS_PIN        47
 #define SFE_RP2350_XIP_CSI_PIN  PSRAM_CS_PIN
 
@@ -77,3 +77,5 @@
 // #define UART_RX 5
 
 #endif // BOARD_WAVESHARE_H
+
+

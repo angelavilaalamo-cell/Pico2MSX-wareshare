@@ -1,0 +1,10 @@
+build/
+build_msx2/
+build_msx2plus/
+build_win/
+build_win.rar
+waveshare_ref/
+*.bak
+*.bak2
+cmake_log.txt
+ninja_log.txt

@@ -1,3 +1,4 @@
+﻿#include <cstdint>
 /*
  * Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
  *
@@ -489,3 +490,4 @@ struct instr_word : public instruction {
 };
 
 #endif
+

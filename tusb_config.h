@@ -74,7 +74,7 @@
 	#ifdef HAS_USBPIO
 		#define CFG_TUH_RPI_PIO_USB   1
 	#else
-		#define CFG_TUH_RPI_PIO_USB   0
+		#define CFG_TUH_RPI_PIO_USB   1
 	#endif
 #endif
 
@@ -136,3 +136,4 @@
 #endif
 
 #endif /* _TUSB_CONFIG_H_ */
+

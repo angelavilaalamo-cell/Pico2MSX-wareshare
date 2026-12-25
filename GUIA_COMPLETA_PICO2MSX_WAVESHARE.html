@@ -1,0 +1,102 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1e293b; font-size: 10.5pt; line-height: 1.45; }
+  .header { background: #0f4c81; color: #ffffff; padding: 18px 22px; border-radius: 6px; margin-bottom: 18px; }
+  .header h1 { margin: 0 0 4px 0; font-size: 18pt; }
+  .header p { margin: 0; font-size: 9.5pt; color: #dbeafe; }
+  h2 { color: #0f4c81; font-size: 13pt; border-bottom: 2px solid #cbd5e1; padding-bottom: 4px; margin-top: 20px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 14px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+  th { background-color: #f1f5f9; color: #0f172a; font-weight: 600; }
+  pre { background: #0f172a; color: #f8fafc; padding: 11px 13px; border-radius: 5px; font-family: Consolas, monospace; font-size: 8.8pt; white-space: pre-wrap; }
+  .box-blue { background: #eff6ff; border-left: 4px solid #2563eb; padding: 9px 12px; margin: 10px 0; }
+  .box-warn { background: #fef2f2; border-left: 4px solid #dc2626; padding: 9px 12px; margin: 10px 0; }
+  code { background: #f1f5f9; padding: 1px 4px; border-radius: 3px; font-family: Consolas, monospace; font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Guía Técnica Completa: Pico2MSX en Waveshare RP2350-PiZero</h1>
+  <p>Historial de configuración HDMI (PicoDVI), USB Host por GPIO, ampliación RAM 256 KB (Memory Mapper) y compilación</p>
+</div>
+
+<h2>1. Resumen de Hardware y Asignación de Recursos (RP2350B)</h2>
+<table>
+  <tr><th>Subsistema</th><th>Recurso / Bloque</th><th>Pines GPIO</th><th>Notas Técnicas</th></tr>
+  <tr><td><strong>Vídeo HDMI</strong></td><td><code>PicoDVI (pio2)</code></td><td>GPIO 32 – 39</td><td>Base GPIO 16 (<code>pio_set_gpio_base(pio2, 16)</code>). Resolución 640×480p @ 60Hz, <code>DMA_IRQ_0</code> (prioridad 0x00).</td></tr>
+  <tr><td><strong>Teclado USB</strong></td><td><code>PIO-USB (pio0/pio1)</code></td><td><strong>GPIO 2 (D+), GPIO 3 (D-)</strong></td><td>Reasignado al cabezal de 40 pines (Pines 3 y 5) para saltar el bloqueo del puerto USB-C central.</td></tr>
+  <tr><td><strong>Memoria MSX1</strong></td><td><code>SRAM interna RP2350</code></td><td>Interno (520 KB SRAM)</td><td>Ampliado a <strong>256 KB (16 páginas × 16 KB)</strong> con <strong>Memory Mapper</strong> (<code>0xFC–0xFF</code>) en <code>MSXVersion = 0</code>.</td></tr>
+  <tr><td><strong>MicroSD</strong></td><td><code>SPI1</code></td><td>GP30, GP31, GP40, GP43</td><td>SCLK=30, MOSI=31, MISO=40, CS=43. Carpeta raíz de ROMs en <code>program_config.h</code>.</td></tr>
+  <tr><td><strong>Audio</strong></td><td><code>PWM + DMA4</code></td><td>GPIO 21</td><td>Frecuencia 22050 Hz (<code>HAS_SND = 1</code>, <code>AUDIO_1DMA = 1</code>).</td></tr>
+</table>
+
+<h2>2. Ajustes de Vídeo HDMI y Eliminación de Parpadeo (<code>display/display_picodvi.c</code>)</h2>
+<ul>
+  <li><strong>Eliminación del parpadeo:</strong> Se movió <code>memset(framebuffer, 0x00, max_fb_size);</code> dentro del bloque <code>if (!framebuffer)</code> en <code>display_backend_init()</code> para evitar que los cambios de modo borren el buffer activo mientras el Core 1 genera la señal TMDS.</li>
+  <li><strong>Sincronización y centrado Samsung SyncMaster:</strong> Se fijó <code>uint32_t line_idx = 100;</code> y <code>offset_y = 108</code> para eliminar la franja negra superior sin recortar la barra inferior de teclas de función.</li>
+</ul>
+
+<h2>3. Esquema de Conexión del Teclado USB por el Cabezal GPIO (40 pines)</h2>
+<div class="box-blue">
+  <strong>Motivo del cambio:</strong> El puerto USB-C central (<code>PIO-USB</code>, GP28/GP29) incluye un diodo de protección que impide entregar +5V hacia periféricos conectados y no lleva sus pistas al cabezal. Al mover el bus USB a <strong>GPIO 2 y GPIO 3</strong>, el teclado recibe +5V directos del cabezal.
+</div>
+
+<table>
+  <tr><th>Pin Conector USB-A Hembra</th><th>Color Estándar Cable USB</th><th>Pin Cabezal 40 Pines</th><th>Función en RP2350-PiZero</th></tr>
+  <tr><td><strong>Pin 1 (VBUS +5V)</strong></td><td>Rojo</td><td><strong>Pin 2</strong> (o Pin 4)</td><td>+5V directo de alimentación</td></tr>
+  <tr><td><strong>Pin 2 (D-)</strong></td><td>Blanco</td><td><strong>Pin 5</strong></td><td><strong>GPIO 3</strong> (<code>PIN_USB_HOST_DM</code>)</td></tr>
+  <tr><td><strong>Pin 3 (D+)</strong></td><td>Verde</td><td><strong>Pin 3</strong></td><td><strong>GPIO 2</strong> (<code>PIN_USB_HOST_DP</code>)</td></tr>
+  <tr><td><strong>Pin 4 (GND)</strong></td><td>Negro</td><td><strong>Pin 6</strong> (o Pin 9)</td><td>GND (Masa común)</td></tr>
+</table>
+
+<pre>Distribución física de la esquina inicial del cabezal de 40 pines (conectores USB abajo):
+  [ Pin 2: +5V (Rojo) ]   [ Pin 4: +5V ]   [ Pin 6: GND (Negro) ]   [ Pin 8 ] ...
+  [ Pin 1: 3V3        ]   [ Pin 3: GP2 D+ (Verde) ]   [ Pin 5: GP3 D- (Blanco) ] ...</pre>
+
+<div class="box-warn">
+  <strong>Precaución antes de enchufar:</strong> Comprueba con un polímetro la continuidad entre el cable rojo (+5V) y negro (GND) de tu conector USB-A hembra antes de dar corriente. Alimenta la placa por el puerto USB-C del extremo con una fuente de <strong>5V / 2A</strong>.
+</div>
+
+<h2>4. Ampliación de Memoria RAM a 256 KB (Memory Mapper) en MSX1</h2>
+<ul>
+  <li><strong>Por qué BASIC muestra ~23.488 Bytes free:</strong> De los 32 KB de RAM superior (<code>0x8000–0xFFFF</code>) visibles linealmente por el Z80 bajo BASIC, la BIOS reserva 3.953 bytes (dejando 28.815 bytes en un MSX sin disco) y el controlador virtual de disco/SD de <code>fMSX</code> reserva otros ~5.327 bytes para sus búferes de trabajo.</li>
+  <li><strong>Ampliación a 256 KB en <code>picomsx\fmsx.c</code>:</strong> Manteniendo <code>DEFAULT_MSX_VERSION = 0</code> (MSX1), se sube <code>RAMPages</code> de <code>4</code> (64 KB) a <code>16</code> (<strong>256 KB = 16 × 16 KB</strong>). En <code>fMSX</code>, cualquier configuración con <code>RAMPages &gt; 4</code> activa automáticamente los puertos del <strong>Memory Mapper (<code>0xFC–0xFF</code>)</strong> incluso en modo MSX1, aprovechando la SRAM interna de 520 KB del RP2350 sin comprometer estabilidad.</li>
+</ul>
+
+<pre>// En picomsx\fmsx.c:
+int  RAMPages    = 16;             /* 256KB RAM + Memory Mapper */
+// Y en InitMSX():
+if((RAMPages&lt;(MSXVersion? 8:4))||(RAMPages&gt;256))
+  RAMPages=MSXVersion? 16:16;</pre>
+
+<h2>5. Mapeo de Teclado Español (<code>KLAYOUT_ES</code>) y Atajos MSX</h2>
+<ul>
+  <li><strong>Distribución activa:</strong> <code>#define KEYLAYOUT KLAYOUT_ES</code> en <code>config/platform_config.h</code>.</li>
+  <li><strong>Teclas especiales MSX:</strong> <code>F1–F5</code> (teclas de función inferiores), <code>Esc</code> (ESC), <code>Supr/Del</code> (DEL), <code>Insert</code> (INS), <code>Inicio/Home</code> (CLS/HOME), <code>Alt Izq</code> (GRAPH), <code>Ctrl</code> (CTRL), <code>Bloq Mayús</code> (CAPS).</li>
+</ul>
+
+<h2>6. Resumen de Archivos Modificados y Compilación</h2>
+<table>
+  <tr><th>Archivo</th><th>Copia de Seguridad</th><th>Modificación Realizada</th></tr>
+  <tr><td><code>display/display_picodvi.c</code></td><td><code>display_picodvi.c.bak</code></td><td><code>memset</code> protegido al iniciar + <code>line_idx = 100</code> + <code>offset_y = 108</code>.</td></tr>
+  <tr><td><code>picomsx/fmsx.c</code></td><td><code>fmsx.c.bak</code></td><td><code>RAMPages = 16</code> (256 KB RAM + Memory Mapper en MSX1).</td></tr>
+  <tr><td><code>config/platform_config.h</code></td><td><code>platform_config.h.bak</code></td><td>Activado <code>#define HAS_USBHOST 1</code>.</td></tr>
+  <tr><td><code>tusb_config.h</code></td><td><code>tusb_config.h.bak</code></td><td>Forzado <code>CFG_TUH_RPI_PIO_USB 1</code> y <code>BOARD_TUH_RHPORT 1</code>.</td></tr>
+  <tr><td><code>config/board_waveshare.h</code></td><td><code>board_waveshare.h.bak</code></td><td><code>PIN_USB_HOST_DP = 2</code>, <code>PIN_USB_HOST_DM = 3</code>, <code>PIO_USB_DP_PIN_DEFAULT = 2</code>.</td></tr>
+  <tr><td><code>CMakeLists.txt</code></td><td><code>CMakeLists.txt.bak</code></td><td>Añadido <code>PIO_USB_USE_TINYUSB</code> y <code>PIO_USB_DP_PIN_DEFAULT=2</code>.</td></tr>
+  <tr><td><code>display/emuapi.cpp</code></td><td><code>emuapi.cpp.bak</code></td><td>Asignado <code>pio_tx_num = 0</code> y <code>pio_rx_num = 1</code> para no pisar <code>pio2</code>.</td></tr>
+  <tr><td><code>picomsx/picomsx.cpp</code></td><td><code>picomsx.cpp.bak</code></td><td>Incluido <code>tusb.h</code> y llamada a <code>tuh_task()</code> en <code>emu_DrawVsync()</code>.</td></tr>
+</table>
+
+<pre>Comando de compilación en Windows (PowerShell):
+cd C:\Users\morga\desktop\pico2msx
+cmake --build build_win -j
+# Binario resultante listo para modo BOOTSEL: build_win\picomsx.uf2</pre>
+
+</body>
+</html>

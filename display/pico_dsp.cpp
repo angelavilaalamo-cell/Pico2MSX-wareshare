@@ -1,4 +1,4 @@
-/*
+﻿/*
 	This file is part of DISPLAY library. 
   Supports VGA and TFT display
 
@@ -1622,7 +1622,7 @@ void PICO_DSP::begin_audio(int samplesize, void (*callback)(short * stream, int 
 
   producer_pool = audio_new_producer_pool(&producer_format, 3, samplesize);
   fillsamples = callback;
-  multicore_launch_core1(core1_func_tft);
+  // multicore_launch_core1(core1_func_tft); // Desactivado: Core 1 usado por PicoDVI
 }
 
 void PICO_DSP::end_audio()
@@ -1637,4 +1637,6 @@ void * PICO_DSP::get_buffer_audio(void)
 #endif
 
  
+
+
 

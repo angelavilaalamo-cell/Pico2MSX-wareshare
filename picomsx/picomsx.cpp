@@ -1,5 +1,6 @@
 #include "pico.h"
 #include "pico/stdlib.h"
+#include "tusb.h"
 
 extern "C" {
   #include "iopins.h"  
@@ -45,6 +46,10 @@ int main(void) {
 //    set_sys_clock_khz(225000, truxe);    
 //    set_sys_clock_khz(250000, true);  
 
+vreg_set_voltage(VREG_VOLTAGE_1_15);
+    sleep_ms(10);
+    // set_sys_clock_khz(240000, true);
+#ifndef BOARD_WAVESHARE
 #ifdef HAS_USBPIO
     // PIO USB requires multiple of 48 MHz for USB timing
     // 132 MHz = 48 MHz * 2.75, good compromise between USB and HDMI
@@ -56,6 +61,7 @@ int main(void) {
     // This matches the configuration used by all other emulators in this project
     set_sys_clock_khz(250000, true);
     *((uint32_t *)(0x40010000+0x58)) = 2 << 16; //CLK_HSTX_DIV = 2 << 16; // HSTX clock/2
+#endif
 #endif
 
 /*
@@ -131,6 +137,7 @@ void emu_DrawVsync(void)
     skip += 1;
     skip &= VID_FRAME_SKIP;
 #ifdef HAS_USBPIO
+        tuh_task();
 #else
 #ifdef USE_VGA
     tft.waitSync();            
@@ -244,5 +251,10 @@ void emu_sndPlaySound(int, int, int) { /* Unused by fMSX path */ }
 void emu_sndPlayBuzz(int, int) { /* Unused by fMSX path */ }
 
 #endif
+
+
+
+
+
 
 

@@ -1745,6 +1745,8 @@ void emu_init(void)
   _Static_assert(PIN_USB_HOST_DP + 1 == PIN_USB_HOST_DM || PIN_USB_HOST_DP - 1 == PIN_USB_HOST_DM, "Permitted USB D+/D- configuration");
   pio_cfg.pinout = PIN_USB_HOST_DP + 1 == PIN_USB_HOST_DM ? PIO_USB_PINOUT_DPDM : PIO_USB_PINOUT_DMDP;
   pio_cfg.pin_dp = PIN_USB_HOST_DP;
+  pio_cfg.pio_tx_num = 0;
+  pio_cfg.pio_rx_num = 1;
 
   // Helpful runtime diagnostics
   printf("USB Host (PIO) setup: DP=GP%d, DM=GP%d\r\n", PIN_USB_HOST_DP, PIN_USB_HOST_DM);
@@ -1937,3 +1939,4 @@ void emu_start(void)
 
   keyMap = 0;
 }
+

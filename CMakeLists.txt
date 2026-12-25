@@ -1,3 +1,8 @@
+option(BUILD_MSX2 "Build MSX2 firmware" OFF)
+if(BUILD_MSX2)
+    add_compile_definitions(DEFAULT_MSX_VERSION=1)
+endif()
+
 cmake_minimum_required(VERSION 3.12)
 
 set(PICO_PLATFORM rp2350)
@@ -283,10 +288,10 @@ if(BOARD_TYPE STREQUAL "WAVESHARE")
 		sparkfun_pico
 	)
 	# Add PicoDVI compile definitions
-	target_compile_definitions(picomsx PRIVATE
-		USE_LIBDVI=1
+	target_compile_definitions(picomsx PUBLIC
+                USE_LIBDVI=1
 		DVI_DEFAULT_SERIAL_CONFIG=waveshare_rp2350_pizero_cfg
-		DVI_DEFAULT_PIO_INST=pio1
+		DVI_DEFAULT_PIO_INST=pio2
 		PICO_SCANVIDEO_ENABLE_VIDEO_CLOCK_DOWN=0
 	)
 endif()
@@ -296,7 +301,7 @@ if(BOARD_TYPE STREQUAL "FRUITJAM")
 	target_compile_definitions(picomsx PRIVATE PIO_USB_DP_PIN_DEFAULT=2)
 elseif(BOARD_TYPE STREQUAL "WAVESHARE")
 	# Waveshare PIO-USB uses GPIO28 as D+
-	target_compile_definitions(picomsx PRIVATE PIO_USB_DP_PIN_DEFAULT=28)
+	target_compile_definitions(picomsx PRIVATE PIO_USB_DP_PIN_DEFAULT=2 PIO_USB_USE_TINYUSB)
 endif()
 # Board type definition
 target_compile_definitions(picomsx PRIVATE BOARD_${BOARD_TYPE}=1)
@@ -322,3 +327,10 @@ pico_enable_stdio_uart(picomsx TRUE)
 
 # Generate additional output formats (UF2, hex, bin, etc.)
 pico_add_extra_outputs(picomsx)
+
+
+
+
+
+
+

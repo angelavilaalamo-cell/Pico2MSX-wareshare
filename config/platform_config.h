@@ -12,7 +12,7 @@
 // USB Host support for keyboard
 // Use native USB on boards that wire DP/DM to the RP2350 USB pins (e.g., Olimex).
 // Enable PIO-USB only on boards that route USB via GPIOs (e.g., FruitJam).
-#define HAS_USBHOST    1
+#define HAS_USBHOST 1
 #if defined(BOARD_FRUITJAM) || defined(BOARD_WAVESHARE)
 #define HAS_USBPIO     1
 #endif
@@ -47,3 +47,4 @@ typedef short  audio_sample;
 #include "program_config.h"
 
 #endif
+
